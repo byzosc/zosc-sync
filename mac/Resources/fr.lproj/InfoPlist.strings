@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "ZoscSync";
+"NSAudioCaptureUsageDescription" = "ZoscSync capte le son de ce Mac pour le diffuser en même temps sur le HomePod et vos enceintes. Le son reste sur votre réseau local.";
+"NSLocalNetworkUsageDescription" = "ZoscSync recherche l’ordinateur relié aux enceintes et le HomePod sur votre réseau local pour leur envoyer le son.";
+"NSMicrophoneUsageDescription" = "Uniquement à votre demande, ZoscSync écoute quelques bips des enceintes et du HomePod pour les synchroniser.";

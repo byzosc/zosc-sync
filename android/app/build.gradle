@@ -1,0 +1,84 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+// Local development only. Release builds always discover hosts on the user's network.
+def pcProps = new Properties()
+def pcFile = rootProject.file('host.properties')
+if (pcFile.exists()) pcFile.withInputStream { pcProps.load(it) }
+def pcHost = pcProps.getProperty('pcHost', '')
+
+android {
+    namespace 'com.zosc.oscsync'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.zosc.oscsync'
+        minSdk 31
+        targetSdk 36
+        versionCode 12
+        versionName '0.1.5'
+        buildConfigField 'String', 'PC_HOST', '""'
+    }
+    buildTypes {
+        debug {
+            buildConfigField 'String', 'PC_HOST', "\"${pcHost}\""
+        }
+        release {
+            // Sign the release artifact separately. Never distribute a debug signature.
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    buildFeatures { compose true; buildConfig true }
+    sourceSets {
+        main {
+            // How it looks is shared by all four apps, see design/README.md.
+            java.srcDirs += [rootProject.file('../design/gen/android/kotlin'), rootProject.file('../design/kit/android')]
+            res.srcDirs += rootProject.file('../design/gen/android/res')
+            assets.srcDirs += layout.buildDirectory.dir('generated/licenses').get().asFile
+        }
+        test.java.srcDirs += rootProject.file('../design/kit/test')
+    }
+    packagingOptions { resources { excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF'] } }
+    lint { checkReleaseBuilds false }
+    testOptions {
+        unitTests.all {
+            testLogging { showStandardStreams = true }
+            // For the tests with real devices. They are skipped when these are not set.
+            environment 'HOMEPOD_HOST', System.getenv('HOMEPOD_HOST') ?: ''
+            environment 'HOMEPOD_VOL', System.getenv('HOMEPOD_VOL') ?: ''
+            environment 'HUB', System.getenv('HUB') ?: ''
+            outputs.upToDateWhen { false }
+        }
+    }
+    applicationVariants.all { v ->
+        def suffix = v.buildType.name == 'release' ? 'release-unsigned' : v.buildType.name
+        v.outputs.all { outputFileName = "oscsync-v${v.versionName}-${suffix}.apk" }
+    }
+}
+
+// The app shows these texts, because the licenses ask for it.
+def licenses = tasks.register('licenses', Copy) {
+    from(rootProject.file('../NOTICE'), rootProject.file('../LICENSE'), rootProject.file('../design/font/OFL.txt'))
+    rename { it.endsWith('.txt') ? it : it + '.txt' }
+    into layout.buildDirectory.dir('generated/licenses')
+}
+tasks.named('preBuild') { dependsOn licenses }
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.05.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.core:core-ktx:1.16.0'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.79'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

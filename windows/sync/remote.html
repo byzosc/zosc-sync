@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZoscSync">
+<link rel="icon" href="/icon-512.png"><link rel="apple-touch-icon" href="/icon.png">
+<title>ZoscSync</title>
+<style>
+/*{design css}*/
+/* This page. Parts, colors, type, spacing and time come from design/, nothing is written here by hand */
+html { scrollbar-gutter: stable; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+main { position: relative; max-width: var(--osc-panel); min-height: 100vh; min-height: 100dvh; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; padding: env(safe-area-inset-top) var(--osc-margin) calc(var(--osc-s20) + env(safe-area-inset-bottom)); }
+.osc p, .osc h1 { word-break: keep-all; overflow-wrap: anywhere; }
+nav { display: flex; align-items: center; gap: var(--osc-s8); min-height: var(--osc-head); padding: var(--osc-s4) 0; flex: none; }
+nav .osc-key:last-child { margin-right: calc((var(--osc-icon) - var(--osc-hit)) / 2); }
+nav .osc-key:first-child { margin-left: calc((var(--osc-icon) - var(--osc-hit)) / 2); }
+nav .osc-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osc-word { display: block; height: 23px; width: auto; }
+#brand { display: none; justify-content: center; align-items: center; min-height: calc(var(--osc-head) + 2 * var(--osc-s4)); flex: none; }
+
+.screen { display: flex; flex-direction: column; flex: 1; }
+/* the disc stands at the same height whatever there is below it: 640px is what the main screen needs without this air */
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1; padding: clamp(var(--osc-s16), (100vh - 640px) / 2, 84px) 0 var(--osc-s24); padding-top: clamp(var(--osc-s16), (100dvh - 640px) / 2, 84px); }
+.hero .words { position: relative; margin-top: var(--osc-s32); max-width: 100%; }
+.hero p { margin-top: var(--osc-s8); }
+.hero .say { font: var(--osc-body); color: var(--osc-ink-soft); }
+#note span { display: block; text-wrap: balance; }
+#code { margin-top: var(--osc-s20); }
+.blank #top, .blank #controls, .screen:not(.blank) #actions { display: none; }
+.blank #brand { display: flex; }
+#actions { display: grid; gap: var(--osc-s8); }
+#targets { margin-bottom: var(--osc-s16); }
+#targets[hidden] { display: none; }
+#controls { display: flex; flex-direction: column; }
+.osc-bar > .grip { position: absolute; inset: 0; border-radius: inherit; }
+.osc-bar > .grip:focus-visible { outline-offset: -2px; }
+.osc-bar .who, .osc-bar .loud, .osc-bar .plus { pointer-events: none; }
+.osc-bar .plus { display: none; color: var(--osc-ink); } .osc-bar.out .plus { display: block; } .osc-bar.out .loud, .osc-bar[data-state=wait] .loud { display: none; }
+.osc-bar.out .more .osc-icon { display: none; } /* the plus says it: a tap takes this speaker, or goes to look for one */
+#song { display: flex; flex-wrap: wrap; align-items: center; gap: var(--osc-s4); margin: var(--osc-section) 0; }
+#song .who { position: relative; flex: 1 1 7em; min-width: 0; }
+#song .keys { display: flex; gap: var(--osc-s4); margin-left: auto; } /* large type: the keys move below the title rather than squeeze it */
+#song .who > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1lh; }
+#song .osc-key:last-child { margin-right: calc((var(--osc-icon) - var(--osc-hit)) / 2); }
+#song .osc-icon { width: var(--osc-icon-song); height: var(--osc-icon-song); }
+#play .osc-icon { grid-area: 1 / 1; transition: opacity var(--osc-quick) linear; }
+#play .osc-icon:not(.now) { opacity: 0; }
+
+/* what the kit has no class for */
+.osc-bar[data-state=wait] .fill, .osc-bar.out .fill, .osc-bar[data-state=wait] .limit, .osc-bar.out .limit { visibility: hidden; }
+.osc-bar[data-state=off], .osc-bar[data-state=wait] { cursor: default; }
+.osc-bar output small { font: var(--osc-note); color: var(--osc-ink-soft); margin-left: var(--osc-s4); }
+.osc-bar.center .fill { left: calc(min(50%, var(--value) * 1%)); width: calc(max(50% - var(--value) * 1%, var(--value) * 1% - 50%)); }
+.osc-bar.center.low .fill::after { inset: 0 auto 0 0; }
+
+/* short screens: the disc on the left, as on the Mac. Not when it is narrow as well, that is a phone with large type */
+@media (max-height: 700px) and (min-width: 300px) {
+  .screen:not(.blank) .hero { flex-direction: row; text-align: left; gap: var(--osc-s24); padding: var(--osc-s8) 0 var(--osc-s24); }
+  .blank .hero { justify-content: center; padding: var(--osc-s8) 0; }
+  .screen:not(.blank) .hero .words { margin-top: 0; flex: 1; min-width: 0; }
+}
+/* very large type, or zoomed in: the name matters more than the little loudspeaker. When muted that is what matters */
+@media (max-width: 15em) {
+  main { --osc-margin: var(--osc-s12); --osc-card-pad: var(--osc-s12); }
+  .osc-bar { gap: var(--osc-s8); } .osc-bar:not([data-state=mute]) .cone, .osc-bar[data-state=mute] output { display: none; }
+}
+[data-scale=desk] main { min-height: 0; margin-top: 12vh; padding: var(--osc-margin); }
+[data-scale=desk] .screen:not(.blank) .hero { flex-direction: row; text-align: left; gap: var(--osc-s24); padding: var(--osc-s8) 0 var(--osc-s20); }
+[data-scale=desk] .screen:not(.blank) .hero .words { margin-top: 0; flex: 1; min-width: 0; }
+[data-scale=desk] .blank .hero { min-height: 320px; justify-content: center; padding: var(--osc-s8) 0; }
+[data-scale=desk] .blank .hero .words { margin-top: var(--osc-s24); }
+[data-scale=desk] .osc-word { height: 18px; }
+
+/* pages behind a name or the settings key */
+.group { margin-top: var(--osc-section); }
+.group:first-of-type { margin-top: var(--osc-s8); }
+.group > h2 { font: var(--osc-note); color: var(--osc-ink-soft); margin: 0 0 var(--osc-s8); }
+.group > .osc-note, .group > .osc-button { margin-top: var(--osc-s8); }
+.group[inert] { opacity: var(--osc-alpha-disabled); }
+.osc-row .osc-icon { opacity: 0; transition: opacity var(--osc-quick) linear; }
+.osc-row[aria-checked=true] .osc-icon { opacity: 1; }
+.osc-row .who { overflow-wrap: anywhere; font: var(--osc-name); }
+
+/* right above the first thing one can press (toast() sets the place), and a tap goes through it */
+#toast { position: fixed; pointer-events: none; left: 50%; bottom: max(calc(var(--osc-s24) + env(safe-area-inset-bottom)), var(--above, 0px)); translate: -50% 0; width: max-content; max-width: min(calc(100vw - 2 * var(--osc-margin)), var(--osc-panel)); padding: var(--osc-s12) var(--osc-s16); border-radius: var(--osc-radius-bar); background: var(--osc-card); box-shadow: var(--osc-float); }
+#tongue { font: inherit; color: inherit; background: transparent; border: 0; max-width: 62%; cursor: pointer; }
+#tongue option { color: CanvasText; background: Canvas; }
+</style>
+</head>
+<body class="osc">
+<main>
+  <section id="home" class="screen blank" hidden>
+    <div id="brand"></div>
+    <nav id="top"><span id="host" class="osc-name"></span><button id="open" class="osc-key"></button></nav>
+    <div class="hero">
+      <div id="stage"><svg id="disc"></svg></div>
+      <div class="words" role="status"><h1 id="title" class="osc-title"></h1><div id="code" class="osc-code" hidden></div><p id="note"></p></div>
+    </div>
+    <div class="osc-rows" id="targets" role="group" hidden>
+      <label class="osc-row"><span class="who" data-t="pc"></span><button id="useSpeaker" class="osc-switch" role="switch"></button></label>
+      <label class="osc-row"><span class="who">HomePod</span><button id="usePod" class="osc-switch" role="switch"></button></label>
+    </div>
+    <div id="controls">
+      <div class="osc-bars" id="bars"></div>
+      <div id="song"><div class="who"><span id="name" class="osc-name"></span><span id="artist" class="osc-note"></span></div><div class="keys"><button id="prev" class="osc-key"></button><button id="play" class="osc-key"></button><button id="next" class="osc-key"></button></div></div>
+      <button id="go" class="osc-button"></button>
+    </div>
+    <div id="actions"><button id="first" class="osc-button"></button><button id="second" class="osc-button plain"></button></div>
+  </section>
+  <section id="page" class="screen" hidden>
+    <nav><button id="back" class="osc-key"></button><span class="osc-name" id="pageName"></span></nav>
+    <div data-page="pc">
+      <div class="group"><div class="osc-rows"><label class="osc-row"><span class="who" data-t="mute"></span><button id="mute" class="osc-switch" role="switch"></button></label></div><p class="osc-note" data-t="muteNote"></p></div>
+      <div class="group"><h2 data-t="which"></h2><div id="outputs" class="osc-rows" role="radiogroup"></div></div>
+    </div>
+    <div data-page="pod">
+      <div class="group"><h2 data-t="which"></h2><div id="pods" class="osc-rows" role="radiogroup"></div><button id="scan" class="osc-button quiet"></button></div>
+      <div class="group"><h2 data-t="role"></h2><div id="rear" class="osc-pick"></div><p class="osc-note" id="roleNote"></p></div>
+      <div class="group"><h2 data-t="align"></h2><div id="offset"></div><p class="osc-note" id="calNote"></p><button id="calibrate" class="osc-button quiet"></button><button id="auto" class="osc-button plain"></button></div>
+    </div>
+    <div data-page="settings">
+      <div class="group"><h2 data-t="delay"></h2><div id="latency" class="osc-pick"></div></div>
+      <div class="group osc-rows"><label class="osc-row"><span class="who" data-t="language"></span><select id="tongue"></select></label></div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="alert" hidden></div>
+<script>
+'use strict';
+/*{design js}*/
+
+// ---- words. A list is one line each, in the middle of the screen ----
+// The language of the browser, or the one chosen in the settings. What the window on the PC says as well goes by the same name in Words.cs and reads the same; test_page.py compares them
+const kept = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const languageCodes = ['', 'zh', 'en', 'ja', 'es', 'fr'];
+const tongue = languageCodes.includes(kept('lang')) ? kept('lang') : '';
+const preferred = tongue || (navigator.language || 'en').split('-')[0].toLowerCase();
+const localeCode = languageCodes.includes(preferred) ? preferred : 'en', zh = localeCode === 'zh';
+const quote = n => zh || localeCode === 'ja' ? `「${n}」` : `“${n}”`;
+const otherLanguages = {
+  " browser": [" ブラウザ"," navegador"," navigateur"],
+  "Automatic": ["自動","Automático","Automatique"],
+  "Back": ["戻る","Atrás","Retour"],
+  "Back to automatic": ["自動に戻す","Volver al ajuste automático","Revenir au réglage automatique"],
+  "Behind you": ["背後に配置","Detrás de ti","Derrière vous"],
+  "Both are muted": ["両方とも消音中","Ambos silenciados","Son coupé sur les deux"],
+  "Both will make a few sounds, for about ten seconds": ["両方から約10秒間テスト音が鳴ります","Ambos emitirán tonos durante unos diez segundos","Les deux émettront des sons pendant environ dix secondes"],
+  "Can’t get at the computer’s own sound": ["コンピュータの音声を取得できません","No se puede captar el audio del ordenador","Impossible de capter le son de l’ordinateur"],
+  "Can’t reach {0}": ["{0}に接続できません","No se puede conectar con {0}","Connexion à {0} impossible"],
+  "Check its power and network, then try again": ["電源とネットワークを確認して再試行してください","Comprueba la alimentación y la red y vuelve a intentarlo","Vérifiez l’alimentation et le réseau puis réessayez"],
+  "Check its power, then start again on that device": ["電源を確認し、接続先でもう一度再生してください","Comprueba la alimentación y reinicia la reproducción en ese dispositivo","Vérifiez l’alimentation puis relancez la lecture sur cet appareil"],
+  "Check that it has power, then try again": ["電源を確認して再試行してください","Comprueba que esté encendido y vuelve a intentarlo","Vérifiez l’alimentation puis réessayez"],
+  "Choose Anyone On the Same Network,": ["同じネットワーク上の全員を許可し、","Elige Cualquiera en la misma red,","Autorisez le même réseau,"],
+  "Choose another speaker": ["別のスピーカーを選択","Elegir otro altavoz","Choisir une autre enceinte"],
+  "Choose speakers": ["スピーカーを選択","Elegir altavoces","Choisir les enceintes"],
+  "Tap a speaker to enable it": ["スピーカーをタップしてオンにします","Toca un altavoz para activarlo","Touchez une enceinte pour l’activer"],
+  "Click Allow on the computer": ["コンピュータで「許可」をクリックしてください","Pulsa Permitir en el ordenador","Cliquez sur Autoriser sur l’ordinateur"],
+  "Computer": ["コンピュータ","Ordenador","Ordinateur"],
+  "Computer only": ["コンピュータのみ","Solo el ordenador","Ordinateur seul"],
+  "Computer speakers are not selected.": ["コンピュータのスピーカーは未選択です。","Los altavoces del ordenador no están seleccionados.","Les enceintes de l’ordinateur ne sont pas sélectionnées."],
+  "Connect speakers or headphones to it": ["スピーカーかヘッドフォンを接続してください","Conecta altavoces o auriculares","Branchez des enceintes ou un casque"],
+  "Connecting": ["接続中","Conectando","Connexion"],
+  "Connecting…": ["接続中…","Conectando…","Connexion…"],
+  "Connection lost, getting it back": ["接続が切れました。再接続中です","Conexión perdida. Reconectando…","Connexion perdue. Reconnexion…"],
+  "Delay": ["遅延","Retardo","Décalage"],
+  "Drag one, all of them move": ["1つ動かすとすべて動きます","Al mover uno se mueven todos","Déplacez-en un pour les régler tous"],
+  "Each on its own": ["個別に調整","Por separado","Séparément"],
+  "For a speaker behind you: voices stay in front, it plays the music around them": ["背面のスピーカー用。声は前方に残し、周りの音楽を再生します","Para un altavoz trasero. Las voces quedan delante y la música te envuelve","Pour une enceinte arrière. Les voix restent devant et la musique vous entoure"],
+  "From {0}. Not yours? Remove it under Allowed devices": ["接続元 {0}。心当たりがなければ許可したデバイスから削除してください","Desde {0}. Si no es tuyo, elimínalo en Dispositivos permitidos","Depuis {0}. Si vous ne reconnaissez pas cet appareil, retirez-le des appareils autorisés"],
+  "Getting in step": ["同期中","Sincronizando","Synchronisation"],
+  "Getting in step again": ["再同期中","Sincronizando de nuevo","Resynchronisation"],
+  "Give it a moment": ["少々お待ちください","Espera un momento","Patientez un instant"],
+  "Go to the computer and try again": ["コンピュータの前で再試行してください","Ve al ordenador y reinténtalo","Réessayez devant l’ordinateur"],
+  "Hear an echo? Drag until it is one sound": ["音が二重に聞こえたら、1つに聞こえるまでドラッグしてください","Si hay eco, arrastra hasta oír un solo sonido","En cas d’écho, faites glisser jusqu’à entendre un seul son"],
+  "HomePod only": ["HomePod のみ","Solo HomePod","HomePod uniquement"],
+  "In step again": ["再同期しました","Sincronizados de nuevo","De nouveau synchronisées"],
+  "In the Home app: Home Settings, Speakers & TV.": ["ホームの「ホーム設定」で「スピーカーとテレビ」を開き、","En Casa, abre Ajustes de la casa y Altavoces y televisores.","Dans Maison, ouvrez Réglages du domicile puis Enceintes et téléviseurs."],
+  "It asks once somebody unlocks it": ["ロック解除後に確認が表示されます","Preguntará al desbloquearse","La demande s’affichera au déverrouillage"],
+  "It asks once that is over": ["終了後に確認が表示されます","Preguntará al terminar","La demande s’affichera ensuite"],
+  "It did not play": ["再生できませんでした","No se pudo reproducir","Échec de la lecture"],
+  "It did not play, trying again": ["再生できませんでした。再試行中です","No se pudo reproducir. Reintentando…","Lecture impossible. Nouvel essai…"],
+  "It joins in again when it’s back": ["戻ると自動的に再生に加わります","Se reincorporará cuando vuelva a estar disponible","L’enceinte rejoindra la lecture dès son retour"],
+  "It joins in as soon as it answers": ["応答すると自動的に参加します","Se unirá en cuanto responda","L’enceinte rejoindra la lecture dès sa réponse"],
+  "It joins in once it is on the same network": ["同じネットワークに接続すると参加します","Se unirá al conectarse a la misma red","L’enceinte rejoindra la lecture sur le même réseau"],
+  "It may be asleep, or on another network.": ["スリープ中か別のネットワークにいる可能性があります","Puede estar en reposo o en otra red.","L’ordinateur est peut-être en veille ou sur un autre réseau."],
+  "It needs the Steam Streaming Speakers.": ["Steam Streaming Speakersが必要です。","Se necesita Steam Streaming Speakers.","Steam Streaming Speakers est nécessaire."],
+  "It reconnects by itself when it’s back": ["戻ると自動的に再接続します","Se reconectará al volver","Il se reconnectera à son retour"],
+  "It shows the same number": ["同じ番号が表示されます","Muestra el mismo número","Le même numéro s’affiche"],
+  "Language": ["言語","Idioma","Langue"],
+  "Let the computer listen and align": ["コンピュータで音を聴いて同期","Sincronizar con el micrófono del ordenador","Synchroniser avec le micro de l’ordinateur"],
+  "Link volumes": ["音量を連動","Vincular volumen","Lier les volumes"],
+  "Long": ["長い","Alta","Élevée"],
+  "Looking for speakers": ["スピーカーを検索中","Buscando altavoces","Recherche d’enceintes"],
+  "Looking for {0}": ["{0}を検索中","Buscando {0}","Recherche de {0}"],
+  "Lost {0}": ["{0}と切断されました","Se perdió la conexión con {0}","Connexion perdue avec {0}"],
+  "Mute": ["消音","Silenciar","Couper le son"],
+  "Mute all selected speakers": ["選択したスピーカーをすべて消音","Silenciar los altavoces seleccionados","Couper le son des enceintes choisies"],
+  "Next": ["次へ","Siguiente","Suivant"],
+  "No other speaker found": ["ほかのスピーカーが見つかりません","No se encontró otro altavoz","Aucune autre enceinte trouvée"],
+  "No speakers selected": ["スピーカー未選択","Ningún altavoz seleccionado","Aucune enceinte sélectionnée"],
+  "Nobody clicked Allow": ["許可されませんでした","Nadie pulsó Permitir","Personne n’a cliqué sur Autoriser"],
+  "Nobody is signed in on the computer": ["パソコンに誰もログインしていません","Nadie ha iniciado sesión en el ordenador","Aucune session ouverte sur l’ordinateur"],
+  "Normal": ["標準","Normal","Normale"],
+  "Not selected": ["未選択","Sin seleccionar","Non sélectionné"],
+  "Nothing is playing": ["再生していません","No se está reproduciendo nada","Aucune lecture en cours"],
+  "OK": ["OK","Aceptar","OK"],
+  "Off": ["停止中","Detenido","À l’arrêt"],
+  "Only the computer for now": ["現在はコンピュータのみ","De momento, solo el ordenador","Ordinateur seul pour le moment"],
+  "Only the computer’s speakers play": ["コンピュータのスピーカーだけで再生中です","Solo suenan los altavoces del ordenador","Seules les enceintes de l’ordinateur jouent"],
+  "Open ZoscSync on the computer,": ["同じWi-Fiのコンピュータで","Abre ZoscSync en el ordenador","Ouvrez ZoscSync sur l’ordinateur"],
+  "Open “Use your phone as a remote” there": ["「スマートフォンでリモコン操作」を開き、","Abre «Usar el teléfono como mando»","Ouvrez « Télécommande sur téléphone »"],
+  "Overall delay": ["全体の遅延","Latencia general","Latence globale"],
+  "Pause": ["一時停止","Pausa","Pause"],
+  "Play": ["再生","Reproducir","Lecture"],
+  "Play something to hear it": ["音声を再生してみてください","Reproduce algo para oírlo","Lancez un son pour l’écouter"],
+  "Play together": ["一緒に再生","Reproducir juntos","Lire ensemble"],
+  "Playing": ["再生中","Reproduciendo","Lecture en cours"],
+  "Playing from {0}": ["{0}の音声を再生中","Reproduciendo desde {0}","Lecture depuis {0}"],
+  "Plug it in again, or choose another one": ["再接続するか、別の機器を選んでください","Vuelve a conectarlo o elige otro","Rebranchez-le ou choisissez-en un autre"],
+  "Plug it in, on the same network as the computer": ["電源を入れ、パソコンと同じネットワークに接続してください","Enciéndelo y conéctalo a la misma red que el ordenador","Branchez l’enceinte sur le même réseau que l’ordinateur"],
+  "Plug the speaker in,": ["スピーカーの電源を入れ、","Enciende el altavoz y conéctalo","Branchez l’enceinte et connectez-la"],
+  "Previous": ["前へ","Anterior","Précédent"],
+  "Search again": ["再検索","Volver a buscar","Relancer la recherche"],
+  "Searching…": ["検索中…","Buscando…","Recherche…"],
+  "Settings": ["設定","Ajustes","Réglages"],
+  "Short": ["短い","Baja","Faible"],
+  "Sign in there first": ["先にログインしてください","Inicia sesión allí primero","Ouvrez d’abord une session sur cet appareil"],
+  "Slower than usual, hold on": ["いつもより時間がかかっています","Tarda más de lo habitual. Espera un momento","Un instant, cela prend plus de temps que prévu"],
+  "Someone clicked Don’t allow": ["「許可しない」が選択されました","Se ha pulsado No permitir","L’autorisation a été refusée"],
+  "Something fills the computer’s screen": ["コンピュータはフルスクリーン表示中です","Hay una app a pantalla completa en el ordenador","Une app occupe tout l’écran de l’ordinateur"],
+  "Sound from phones and Macs still works": ["スマートフォンとMacの音声は再生できます","El audio de teléfonos y Mac sigue funcionando","Le son des téléphones et des Mac reste disponible"],
+  "Speakers selected": ["選択中のスピーカー","Altavoces seleccionados","Enceintes sélectionnées"],
+  "Start playback": ["再生開始","Iniciar reproducción","Lancer la lecture"],
+  "Stop": ["停止","Detener","Arrêter"],
+  "Takes a few seconds": ["数秒かかります","Tarda unos segundos","Cela prend quelques secondes"],
+  "That did not get through": ["操作が届きませんでした","No llegó la orden","Commande non transmise"],
+  "That did not work": ["うまくいきませんでした","No ha funcionado","Échec de l’opération"],
+  "That did not work. It needs a microphone and a quiet room": ["調整できませんでした。マイクと静かな環境が必要です","No se pudo ajustar. Hace falta un micrófono y silencio","Échec du réglage. Il faut un micro et une pièce calme"],
+  "That speaker is gone": ["そのスピーカーは利用できません","Ese altavoz ya no está disponible","Cette enceinte n’est plus disponible"],
+  "The computer did not allow this": ["コンピュータが拒否しました","El ordenador no lo permitió","L’ordinateur a refusé"],
+  "The computer has no speaker": ["パソコンにスピーカーがありません","El ordenador no tiene altavoces","L’ordinateur n’a pas de haut-parleur"],
+  "The computer has not asked yet": ["まだ確認が表示されていません","El ordenador aún no ha preguntado","L’ordinateur n’a pas encore demandé"],
+  "The computer has stopped asking": ["コンピュータが確認を終了しました","El ordenador dejó de pedir permiso","L’ordinateur a cessé de demander l’autorisation"],
+  "The computer is asking about another device": ["別のデバイスの許可を待っています","El ordenador está pidiendo permiso para otro dispositivo","L’ordinateur demande l’autorisation pour un autre appareil"],
+  "The computer is busy, try again": ["コンピュータが処理中です。再試行してください","Ordenador ocupado. Reinténtalo","Ordinateur occupé. Réessayez"],
+  "The computer is locked": ["コンピュータはロック中です","El ordenador está bloqueado","L’ordinateur est verrouillé"],
+  "The computer keeps playing.": ["コンピュータでの再生は続きます。","El ordenador sigue reproduciendo.","La lecture continue sur l’ordinateur."],
+  "The computer takes no new devices": ["コンピュータは新しいデバイスを受け付けていません","El ordenador no acepta nuevos dispositivos","L’ordinateur refuse les nouveaux appareils"],
+  "The computer was too busy for a moment": ["パソコンの負荷が一時的に高くなりました","El ordenador estuvo ocupado un momento","L’ordinateur était momentanément occupé"],
+  "The computer’s speaker is gone": ["パソコンのスピーカーが外れました","Se desconectó el altavoz del ordenador","Le haut-parleur de l’ordinateur est déconnecté"],
+  "The other speaker": ["もう一方のスピーカー","El otro altavoz","L’autre enceinte"],
+  "The same": ["同じ","Igual","Identique"],
+  "The same sound as the computer": ["パソコンと同じ音声","El mismo audio que el ordenador","Le même son que l’ordinateur"],
+  "The sound is on hold.": ["音声を一時停止しています。","El audio está en pausa.","Le son est en attente."],
+  "This one is next": ["次はこのデバイスです","Este dispositivo es el siguiente","Cet appareil est le suivant"],
+  "Try again": ["再試行","Reintentar","Réessayer"],
+  "Try again in a while": ["しばらく待って再試行してください","Reinténtalo más tarde","Réessayez plus tard"],
+  "Try now": ["今すぐ再試行","Probar ahora","Essayer maintenant"],
+  "Turn on “Ask me about new devices”": ["新しいデバイスの確認を","Activa la solicitud para nuevos dispositivos","Activez la demande pour les nouveaux appareils"],
+  "Turn the computer up to hear it": ["コンピュータの音量を上げてください","Sube el volumen del ordenador","Montez le volume de l’ordinateur"],
+  "Two speakers, in sync": ["2 台のスピーカーが同期しました","Dos altavoces sincronizados","Deux enceintes synchronisées"],
+  "What it plays": ["再生する音声","Qué reproduce","Son diffusé"],
+  "Which speaker": ["スピーカーを選択","Elegir altavoz","Choisir une enceinte"],
+  "and scan the code to get in": ["コードを読み取ってください","y escanea el código para entrar","et scannez le code pour accéder"],
+  "in its settings": ["設定でオンにしてください","en los ajustes","dans les réglages"],
+  "ms": ["ミリ秒","ms","ms"],
+  "on the same Wi-Fi": ["ZoscSyncを開いてください","en la misma red wifi","sur le même Wi-Fi"],
+  "the computer": ["パソコン","el ordenador","l’ordinateur"],
+  "{0} didn’t come back": ["{0}が戻りませんでした","{0} no volvió a conectarse","{0} ne s’est pas reconnecté"],
+  "{0} doesn’t let the computer play": ["{0}がこのコンピュータの再生を拒否しました","{0} no permite reproducir desde este ordenador","{0} refuse la lecture depuis cet ordinateur"],
+  "{0} dropped out": ["{0}が切断されました","{0} se desconectó","{0} s’est déconnecté"],
+  "{0} isn’t answering": ["{0}が応答しません","{0} no responde","{0} ne répond pas"],
+  "{0} joined with the code": ["{0}がコードで接続しました","{0} se conectó con el código","{0} a rejoint avec le code"],
+  "{0} ms apart": ["ずれ {0} ミリ秒","Desfase de {0} ms","Écart de {0} ms"],
+  "{0} not found": ["{0}が見つかりません","No se encontró {0}","{0} introuvable"],
+  "{0}, muted": ["{0}、消音","{0}, silencio","{0}, son coupé"],
+  "{0}, volume {1}": ["{0}、音量 {1}","{0}, volumen {1}","{0}, volume {1}"],
+  "{1} has stopped.": ["{1}が停止しました。","{1} se detuvo.","{1} s’est arrêté."]
+};
+const column = ['ja', 'es', 'fr'].indexOf(localeCode);
+function word(key, ...values) {
+  const text = column < 0 || !otherLanguages[key] ? key : otherLanguages[key][column];
+  return values.length ? text.replace(/\{(\d)\}/g, (_, i) => values[i]) : text;
+}
+function translateLabels(value) {
+  if (typeof value === 'string') return word(value);
+  if (Array.isArray(value)) return value.map(translateLabels);
+  if (typeof value !== 'object' || !value) return value;
+  const out = {};
+  for (const key of Object.keys(value)) out[key] = translateLabels(value[key]);
+  return out;
+}
+const T = zh ? {
+  off: '关着', offNote: '声音只从电脑音箱出', drift: '正在对齐', soon: '大概几秒', slow: '有点慢，再等等', on: '两个音箱，齐了', apart: ms => `差 ${ms} 毫秒`, from: n => `${quote(n)}的声音`, silent: '放首歌就能听到', hushed: '都静音了', hushedNote: '把电脑音箱往上拖就有声',
+  back: '断了，正在接回来', noAnswer: who => `${who}没回应`, seek: n => n ? `正在找${quote(n)}` : '正在找音箱', seekNote: '给它通上电，和电脑连同一个网', trying: '没放出来，正在再试',
+  start: '一起响', stop: '停下', again: '再试一次', only: '先只用电脑音箱', pick: '换一个音箱', ok: '好', retry: '现在再试', busy: '正在连…', ms: '毫秒',
+  choose: '选择音箱', begin: '开始播放', podOnly: '只用 HomePod', speakerOnly: '只用电脑音箱', none: '未选择音箱', chooseNote: '点按音箱即可开启', connecting: '正在连接', otherOutputs: '已选音箱', offOutput: '未选中',
+  pc: '电脑音箱', other: '另一个音箱', noPods: '没找到别的音箱', link: '音量一起调', linked: '拖一条，全部一起动', unlinked: '各调各的', noSong: '没在放歌', playing: '正在放', prev: '上一首', next: '下一首', play: '播放', pause: '暂停', volume: (n, v) => `${n}，音量 ${v}`, muted: n => `${n}，静音`,
+  settings: '设置', goBack: '返回', mute: '静音', muteNote: '已选的音箱一起静音', which: '用哪个音箱', search: '再找一次', searching: '正在找…', role: '放什么', roles: ['一样的声音', '放在身后'], roleNotes: ['和电脑音箱放一样的声音', '适合摆在你背后：人声留在前面，它放伴奏和回响'], delay: '整体延迟', delays: ['短', '普通', '长'], align: '早晚', alignNote: '听着有回声就拖，拖到听不出两声为止', calibrate: '让电脑自己听、自己对齐', calibrateNote: '两边会各响几声，大约十秒', calDone: '对齐了', calFailed: '没对齐成', auto: '回到自动', language: '语言', languages: ['跟随系统', '简体中文', 'English', '日本語', 'Español', 'Français'],
+  knock: '去电脑上点「允许」', knockNote: ['电脑上是同一个号码'], wait: { queue: ['电脑正在问别的设备', '那边点完就轮到这台'], locked: ['电脑锁着', '解锁以后，它就会问'], full_screen: ['电脑正在全屏放东西', '退出全屏以后，它就会问'], other: ['电脑还没开始问', '等它一下'] },
+  no: { refused: ['电脑没有允许', '那边点了「不允许」'], expired: ['没有人点「允许」', '走到电脑前，再试一次'], many: ['电脑先不问新设备了', '在电脑上打开「用手机遥控」，', '扫那个码可以直接连'], closed: ['电脑不接受新设备', '在电脑的「设置」里打开', '「有新设备来时问我」'], other: ['电脑没有允许', '过一会儿再试'] },
+  pcName: '电脑', seekPc: h => `正在找${h}`, seekPcNote: ['在电脑上打开同响，', '和它连同一个 Wi-Fi'], lost: h => `跟${h}断开了`, lostNote: ['它可能睡着了，或者换了网。', '回来就会自己接上'], unsent: '没发出去', errors: { busy: '电脑忙，等一下再试', not_found: '没有这个音箱了', other: '没办成' }
+} : translateLabels({
+  off: 'Off', offNote: 'Only the computer’s speakers play', drift: 'Getting in step', soon: 'Takes a few seconds', slow: 'Slower than usual, hold on', on: 'Two speakers, in sync', apart: ms => word('{0} ms apart', ms), from: n => word('Playing from {0}', quote(n)), silent: 'Play something to hear it', hushed: 'Both are muted', hushedNote: 'Turn the computer up to hear it',
+  back: 'Connection lost, getting it back', noAnswer: who => word('{0} isn’t answering', who), seek: n => n ? word('Looking for {0}', quote(n)) : word('Looking for speakers'), seekNote: 'Plug it in, on the same network as the computer', trying: 'It did not play, trying again',
+  start: 'Play together', stop: 'Stop', again: 'Try again', only: 'Only the computer for now', pick: 'Choose another speaker', ok: 'OK', retry: 'Try now', busy: 'Connecting…', ms: 'ms',
+  choose: 'Choose speakers', begin: 'Start playback', podOnly: 'HomePod only', speakerOnly: 'Computer only', none: 'No speakers selected', chooseNote: 'Tap a speaker to enable it', connecting: 'Connecting', otherOutputs: 'Speakers selected', offOutput: 'Not selected',
+  pc: 'Computer', other: 'The other speaker', noPods: 'No other speaker found', link: 'Link volumes', linked: 'Drag one, all of them move', unlinked: 'Each on its own', noSong: 'Nothing is playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', volume: (n, v) => word('{0}, volume {1}', n, v), muted: n => word('{0}, muted', n),
+  settings: 'Settings', goBack: 'Back', mute: 'Mute', muteNote: 'Mute all selected speakers', which: 'Which speaker', search: 'Search again', searching: 'Searching…', role: 'What it plays', roles: ['The same', 'Behind you'], roleNotes: ['The same sound as the computer', 'For a speaker behind you: voices stay in front, it plays the music around them'], delay: 'Overall delay', delays: ['Short', 'Normal', 'Long'], align: 'Delay', alignNote: 'Hear an echo? Drag until it is one sound', calibrate: 'Let the computer listen and align', calibrateNote: 'Both will make a few sounds, for about ten seconds', calDone: 'In step again', calFailed: 'That did not work. It needs a microphone and a quiet room', auto: 'Back to automatic', language: 'Language', languages: ['Automatic', '简体中文', 'English', '日本語', 'Español', 'Français'],
+  knock: 'Click Allow on the computer', knockNote: ['It shows the same number'], wait: { queue: ['The computer is asking about another device', 'This one is next'], locked: ['The computer is locked', 'It asks once somebody unlocks it'], full_screen: ['Something fills the computer’s screen', 'It asks once that is over'], other: ['The computer has not asked yet', 'Give it a moment'] },
+  no: { refused: ['The computer did not allow this', 'Someone clicked Don’t allow'], expired: ['Nobody clicked Allow', 'Go to the computer and try again'], many: ['The computer has stopped asking', 'Open “Use your phone as a remote” there', 'and scan the code to get in'], closed: ['The computer takes no new devices', 'Turn on “Ask me about new devices”', 'in its settings'], other: ['The computer did not allow this', 'Try again in a while'] },
+  pcName: 'the computer', seekPc: h => word('Looking for {0}', h), seekPcNote: ['Open ZoscSync on the computer,', 'on the same Wi-Fi'], lost: h => word('Lost {0}', h), lostNote: ['It may be asleep, or on another network.', 'It reconnects by itself when it’s back'], unsent: 'That did not get through', errors: { busy: 'The computer is busy, try again', not_found: 'That speaker is gone', other: 'That did not work' }
+});
+/// Why it does not play: what happened first, then what comes next or what to do. pod: the chosen one. ended: whose sound stopped with it. trying: the host has not given up. played: it had come out on both. As in Words.cs
+function trouble(code, pod, source, ended, trying, played, raw, useSpeaker = true) {
+  const W = (a, b) => zh ? a : translateLabels(b), who = pod ? quote(pod) : T.other, gone = quote(ended), still = source ? W('声音先停着。', 'The sound is on hold.') : ended ? W(`${gone}的声音停了。`, word('{1} has stopped.', '', gone)) : !useSpeaker ? W('没有选择电脑音箱。', 'Computer speakers are not selected.') : W('电脑音箱还在响。', 'The computer keeps playing.');
+  const power = ended ? W('给它通上电，再去那台设备上重新开始', 'Check its power, then start again on that device') : W('看看它通着电没有，再试一次', 'Check that it has power, then try again'), net = ended ? power : W('给它通上电，连同一个网，再试一次', 'Check its power and network, then try again');
+  switch (code) {
+    case 'homepod_missing': return pod ? [W(`没找到${who}`, word('{0} not found', who)), still, trying ? W('给它通上电，连同一个网，就会自己接上', 'It joins in once it is on the same network') : net] : W(['没找到别的音箱', '给音箱通上电，', '和电脑连同一个网'], ['No other speaker found', 'Plug the speaker in,', 'on the same network as the computer']);
+    case 'homepod_lost': return played ? trying ? [W(`${who}掉线了`, word('{0} dropped out', who)), still, W('它回来就会自己跟上', 'It joins in again when it’s back')] : [W(`${who}没有回来`, word('{0} didn’t come back', who)), still, power] : [W(`连不上${who}`, word('Can’t reach {0}', who)), still, trying ? W('它一回应就会接上', 'It joins in as soon as it answers') : power];
+    case 'homepod_refused': return W([`${who}不让电脑放`, '在 iPhone 的「家庭」App 里，', '打开家庭设置里的「扬声器与电视」，', '选「同一网络中的任何人」，不要密码'], [word('{0} doesn’t let the computer play', who), 'In the Home app: Home Settings, Speakers & TV.', 'Choose Anyone On the Same Network,', 'no password']);
+    case 'speaker_missing': return W(['电脑没有音箱', '把音箱或耳机接到电脑上'], ['The computer has no speaker', 'Connect speakers or headphones to it']);
+    case 'speaker_lost': return W(['电脑的音箱断开了', '重新插一下，或者换一个'], ['The computer’s speaker is gone', 'Plug it in again, or choose another one']);
+    case 'no_capture': return W(['拿不到电脑自己的声音', '要装 Steam 和它的虚拟声卡。', '手机和 Mac 的声音不受影响'], ['Can’t get at the computer’s own sound', 'It needs the Steam Streaming Speakers.', 'Sound from phones and Macs still works']);
+    case 'signed_out': return W(['电脑还没有登录', '在电脑前登录一下'], ['Nobody is signed in on the computer', 'Sign in there first']);
+    case 'late': return W(['电脑忙得顿了一下', '正在重新对齐'], ['The computer was too busy for a moment', 'Getting in step again']);
+    default: return [W('没放出来', 'It did not play'), raw].filter(Boolean);
+  }
+}
+document.documentElement.lang = zh ? 'zh-Hans' : localeCode;
+const $ = id => document.getElementById(id), D = OSC.duration, ease = k => `cubic-bezier(${OSC.curve[k]})`; // design: the numbers are the tokens
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), fine = matchMedia('(hover: hover) and (pointer: fine)'), short = matchMedia('(max-height: 700px) and (min-width: 300px)');
+const cssMs = v => parseFloat(getComputedStyle(document.body).getPropertyValue(v)), LEAVE = cssMs('--osc-leave');
+document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T[e.dataset.t]; });
+const setScale = () => { document.body.dataset.scale = fine.matches ? 'desk' : 'touch'; }; setScale();
+const tint = () => { document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor; }; tint(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tint);
+
+/// a sentence, or a list with one line each
+function rich(text) { return Array.isArray(text) ? text.map(t => { const e = document.createElement('span'); e.textContent = t; return e; }) : [document.createTextNode(text)]; }
+/// new words in the same place: the old ones leave, then the new ones come. dx, dy: which way
+function swap(el, text, dx = 0, dy = -OSC.feel.wordShift) {
+  const now = JSON.stringify(text), plain = t => t.replace(/[\d.]+/g, '0'); if (el.dataset.now === now) return; const first = !el.dataset.now || el.dataset.now === '""' || !dx && plain(el.dataset.now) === plain(now); el.dataset.now = now; if (calm.matches) dx = dy = 0; // a number that ticks just changes
+  const come = () => { if (el.dataset.now !== now) return; el.replaceChildren(...rich(text)); if (!first) el.animate({ opacity: [0, 1], transform: [`translate(${-dx}px, ${-dy}px)`, 'none'] }, { duration: D.move, easing: ease('enter') }); };
+  if (first || document.hidden) come(); else el.animate({ opacity: [1, 0], transform: ['none', `translate(${dx}px, ${dy}px)`] }, { duration: LEAVE, easing: ease('exit') }).finished.then(come, come);
+}
+const enter = (el, dy = OSC.feel.wordShift) => el.animate({ opacity: [0, 1], transform: [calm.matches ? 'none' : `translateY(${dy}px)`, 'none'] }, { duration: D.move, easing: ease('enter') });
+const key = (id, icon, label) => { $(id).innerHTML = oscIcon(icon); $(id).setAttribute('aria-label', label); };
+key('open', 'settings', T.settings); key('back', 'back', T.goBack); key('prev', 'previous', T.prev); key('next', 'next', T.next); $('play').innerHTML = oscIcon('play') + oscIcon('pause'); $('brand').innerHTML = oscName(); $('mute').setAttribute('aria-label', T.mute);
+$('scan').textContent = T.search; $('calibrate').textContent = T.calibrate; $('auto').textContent = T.auto;
+const pause = ms => new Promise(r => setTimeout(r, ms)), tick = () => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(10); };
+
+// ---- discs: the big one, and a small one inside a button that is busy ----
+const disc = new SyncDisc(2, calm.matches), small = new SyncDisc(2, calm.matches), wee = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), busyWord = document.createElement('span'); busyWord.textContent = T.busy;
+let draw = () => { };
+function mount() { const blank = $('home').classList.contains('blank'), big = document.createElement('div'); big.dataset.scale = fine.matches || short.matches && !blank ? 'desk' : 'touch'; document.body.append(big); const d = parseFloat(getComputedStyle(big).getPropertyValue('--osc-disc')); big.remove(); draw = discView($('disc'), disc, d); draw(); }
+disc.onlock = () => { tick(); paint(); };
+
+// ---- volumes that move together ----
+const crew = { who: [], sums: null };
+/// The bars that go along when this one is turned. One that is muted, lost or still on its way stays out of it
+const riders = bar => { const all = [bars.pc, bars.pod]; return state && state.linked && all.every(b => b.rides) && all.includes(bar) ? all : [bar]; };
+/// A finger, the wheel or a key takes hold of a bar. How far each may go is settled now: to its limit if it is below that
+function grab(bar) {
+  const who = riders(bar), now = who.map(b => b.value), tops = who.map(b => b.top); if (who.length !== crew.who.length || who.some((b, i) => b !== crew.who[i])) { crew.who = who; crew.sums = new Together(now, tops); }
+  crew.sums.tops = tops; crew.sums.shown.forEach((v, i) => { if (v !== now[i]) crew.sums.set(i, now[i]); }); crew.sums.grab(who.indexOf(bar)); // somebody else may have turned one of them since
+}
+/// It wants to be at v. Tells how far it got
+function steer(bar, v) {
+  // Another controller may remove one speaker while this finger is still down.
+  if (!crew.who.includes(bar) || crew.who.some(b => b !== bar && !riders(bar).includes(b))) grab(bar);
+  const i = crew.who.indexOf(bar), shown = crew.sums.move(i, Math.max(0, Math.min(100, v))); crew.who.forEach((b, k) => b.land(shown[k])); return shown[i]; }
+
+// ---- a speaker bar: the card is the slider, its name opens more ----
+/// a scroll belongs to what it started on: rolling down the page must not turn a bar that passes by
+let wheelOn = null, wheelAt = 0; addEventListener('wheel', e => { if (Date.now() - wheelAt > 400) wheelOn = e.target.closest ? e.target.closest('.osc-bar') : null; wheelAt = Date.now(); }, { capture: true, passive: true });
+/// send: called with the newest value a few times a second, tells whether it got through. limit: one go stops there. slice: which one of the disc it goes with. open: a tap on the name. label: what it is called if it shows no name
+function makeBar(into, { send, open, limit, slice, min = 0, max = 100, step = OSC.feel.step, format = v => Math.round(v), center = false, label = '' }) {
+  const el = document.createElement('div'); el.className = 'osc-bar' + (center ? ' center' : '');
+  el.innerHTML = `<div class="fill"></div>${limit ? `<div class="limit"></div>` : ''}<div class="grip" role="slider" tabindex="0"></div><div class="who"><span class="osc-name${open ? ' more' : ''}"><span class="name"></span>${open ? oscIcon('down') : ''}</span><span class="osc-note"></span></div><div class="loud"><span class="cone"></span><output></output></div>${open ? `<span class="plus">${oscIcon('plus')}</span>` : ''}`; if (limit) el.children[1].style.setProperty('--limit', limit); if (slice === 0) into.prepend(el); else into.append(el);
+  const grip = el.querySelector('.grip'), name = el.querySelector('.name'), arrow = el.querySelector('.osc-icon'), cone = el.querySelector('.cone'), note = el.querySelector('.osc-note'), out = el.querySelector('output'), fill = () => (value - min) / (max - min) * 100;
+  let value = null, drag = null, moved = false, hold = 0, want = null, going = false, off = false, is = '', pull = 0, tugs = el, was = '', lastAt = 0, rolled = 0;
+  const place = () => { tugs.style.translate = pull ? `${pull.toFixed(2)}px` : ''; }; // tugs: what gives way, all of them when they move together. The swing with the disc is in transform, see barView
+  const words = () => { grip.setAttribute('aria-label', label); grip.setAttribute('role', is === 'out' ? 'button' : 'slider'); if (is === 'out') grip.removeAttribute('aria-valuetext'); else grip.setAttribute('aria-valuetext', center ? format(value).join(' ') : is === 'mute' ? T.muted(label) : T.volume(label, Math.round(value))); };
+  const say = () => { const [n, unit] = [].concat(format(value)); out.replaceChildren(String(n)); if (unit) { const u = document.createElement('small'); u.textContent = unit; out.append(u); } };
+  const show = () => { el.style.setProperty('--value', fill()); el.classList.toggle('low', center && fill() < 50); say(); grip.setAttribute('aria-valuemin', min); grip.setAttribute('aria-valuemax', max); grip.setAttribute('aria-valuenow', Math.round(value)); words(); edgeBehind(el); };
+  /// one at a time, always the newest. What did not get through is sent again: the last value of a drag is the one that counts
+  async function push() { if (going) return; going = true; let fails = 0; while (want !== null) { const v = want; want = null; if (await send(v)) { fails = 0; await pause(60); } else if (want === null && !off && ++fails < 6) { want = v; hold = Date.now() + 1500; await pause(300); } } going = false; hold = Date.now() + 700; }
+  function land(v) { if (off || v === value) return; value = v; hold = Date.now() + 1500; show(); want = v; push(); }
+  const start = () => { if (!center) grab(me); }, to = v => { if (!center) return steer(me, v); land(Math.max(min, Math.min(max, Math.round(v)))); return value; };
+  /// wheel and keys: one go stops at the limit too, the next one starts after a rest of 400 ms
+  function go() { const now = Date.now(); if (now - lastAt > OSC.wait.rest) { rolled = 0; start(); } lastAt = now; }
+  const nudge = by => to(value + by);
+  /// the edge gets wide for a moment: here one drags
+  function hint() { el.classList.add('hint'); setTimeout(() => el.classList.remove('hint'), D.quick); }
+  grip.addEventListener('pointerdown', e => { if (e.button || drag && !e.isPrimary) return; drag = { id: e.pointerId, x: e.clientX, from: value, on: false, stuck: false }; moved = false; try { grip.setPointerCapture(e.pointerId); } catch (x) { } if (!off) for (const b of center ? [me] : riders(me)) b.el.classList.add('held'); });
+  grip.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return; const dx = e.clientX - drag.x; if (!drag.on) { if (Math.abs(dx) < OSC.feel.dragSlop) return; drag.on = moved = true; drag.x = e.clientX; if (!off && value !== null) start(); tugs = !center && riders(me).length > 1 ? into : el; return; } if (off || value === null) return; // the first few px decide between a tap and a drag, and don't count
+    const v = drag.from + dx / el.offsetWidth * (max - min), over = center ? 0 : Math.max(0, Math.min(max, v) - to(v)) / 100 * el.offsetWidth; if (center) to(v); if (over > 1 && !drag.stuck) { drag.stuck = true; tick(); }
+    pull = calm.matches || over <= 1 ? 0 : OSC.feel.overPull * (1 - Math.exp(-over / 40)); place(); // it gives a little where it has to stop
+  });
+  const drop = back => e => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; Object.values(bars).forEach(b => b.el.classList.remove('held')); if (back && d.on && !off) to(d.from); if (pull) { const from = pull; pull = 0; place(); tugs.animate({ translate: [`${from}px`, '0px'] }, { duration: cssMs('--osc-spring-touch-time'), easing: getComputedStyle(el).getPropertyValue('--osc-spring-touch') }); } };
+  grip.addEventListener('pointerup', drop(false)); grip.addEventListener('pointercancel', drop(true));
+  // opens on click, not when the finger lifts: Android sends the click after that, and it would land on whatever the next page has there. detail is 0 when a screen reader clicks
+  grip.addEventListener('click', e => { const d = moved && e.detail; moved = false; if (d) return; if (open && (!e.detail || off || e.clientX < arrow.getBoundingClientRect().right + 8)) open(); else if (!off) hint(); });
+  grip.addEventListener('keydown', e => { if (e.altKey || e.ctrlKey || e.metaKey) return; if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); return; } const by = { ArrowRight: step, ArrowUp: step, ArrowLeft: -step, ArrowDown: -step, PageUp: center ? 10 : OSC.feel.leap, PageDown: center ? -10 : -OSC.feel.leap }[e.key]; if (off || value === null || !by && e.key !== 'Home') return; e.preventDefault(); go(); nudge(by || (center ? (min + max) / 2 : min) - value); });
+  // a click of a mouse wheel is one step, a trackpad has to travel 100 px for it. With ctrl it is a pinch, that is for the browser
+  el.addEventListener('wheel', e => {
+    if (off || value === null || !fine.matches || wheelOn !== el || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX || 0)) return; e.preventDefault(); const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+    go(); if (rolled * d < 0) rolled = 0; rolled += d; const n = Math.trunc(rolled / 100) || (Math.abs(d) >= 50 ? Math.sign(d) : 0); if (n) { rolled = Math.abs(d) >= 50 ? 0 : rolled - n * 100; nudge(-n * step); }
+  }, { passive: false });
+  const me = {
+    el, land, get value() { return value; }, get top() { return limit && value < limit ? limit : max; }, get rides() { return value !== null && is === ''; }, draw: slice >= 0 ? barView(el, disc, slice) : null, range: (a, b) => { if (min !== a || max !== b) { min = a; max = b; if (value !== null) show(); } },
+    /// state: '', mute, off, wait (joining), out (not taking part). The color of sync comes with the disc
+    put(v, state, who = '', second = '') {
+      const sign = who + '|' + second + '|' + state; off = ['off', 'wait', 'out'].includes(state) || v < 0; grip.setAttribute('aria-disabled', off && state !== 'out');
+      if (off) want = null;
+      if (sign !== was) { was = sign; if (state !== is || !cone.firstChild) cone.innerHTML = center ? '' : oscIcon(state === 'mute' ? 'mute' : 'sound'); is = state; if (who) label = who; name.textContent = who; name.parentNode.hidden = !who; note.textContent = second; note.hidden = !second; el.dataset.state = state === 'out' ? '' : state; el.classList.toggle('out', state === 'out'); if (value !== null) { words(); edgeBehind(el); } }
+      if (!drag && want === null && !going && Date.now() > hold && v >= 0 | center && v !== value) { value = v; show(); }
+    }
+  };
+  return me;
+}
+$('bars').innerHTML = oscSeam(true, T.link); const clasp = document.querySelector('.osc-clasp'), bars = {
+  pc: makeBar($('bars'), { slice: 0, limit: OSC.feel.limit, open: () => openPage('pc'), send: v => send('speaker ' + v, true) }), pod: makeBar($('bars'), { slice: 1, open: () => { const p = !lostAt && state && face(state, told).spare; if (p) { p.on = true; paint(); send('pod ' + p.id); } else openPage('pod'); }, send: v => send('podvol ' + v, true) }),
+  offset: makeBar($('offset'), { limit: 50, step: 1, center: true, label: T.align, send: v => send('offset ' + v, true), format: v => { const n = Math.round(v - (state ? state.offsetAuto : 250)); return [`${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`, T.ms]; } })
+};
+addEventListener('resize', () => Object.values(bars).forEach(b => edgeBehind(b.el)));
+
+// ---- talking to the PC ----
+let id = kept('id');
+if (!/^[0-9a-f]{32}$/.test(id)) { id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('id', id); } catch (e) { } }
+const ua = navigator.userAgent, device = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || /Mac/.test(ua) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Linux';
+// the key from the QR code on the PC's screen: lets this browser in without a click there, once
+let pass = (/^#k=([a-z2-7]{16})$/.exec(location.hash) || [])[1] || ''; if (location.hash) history.replaceState(null, '', location.pathname);
+
+/// what the host says in words is only for us if it speaks our language
+const ours = s => (s.lang || 'zh') === localeCode;
+let state = null, gate = null, misses = 0, lostAt = 0, trying = false;
+/// The next answer is the first one since somebody looked: the disc stands where it belongs at once, nothing is played over again
+let fresh = true;
+async function call(cmd, ms, c = new AbortController()) {
+  const t = setTimeout(() => c.abort(), ms), h = { 'X-OscSync-Id': id, 'X-OscSync-Name': encodeURIComponent(device + (zh ? ' 浏览器' : word(' browser'))) }; if (pass) h['X-OscSync-Key'] = pass;
+  try { const r = await fetch(cmd == null ? '/api/state' : '/api/do', cmd == null ? { headers: h, signal: c.signal, cache: 'no-store' } : { method: 'POST', headers: h, body: cmd, signal: c.signal }); if (![200, 202, 403].includes(r.status)) throw new Error('status ' + r.status); return [r.status, await r.json()]; } finally { clearTimeout(t); }
+}
+function take([code, j]) {
+  if (code !== 202) pass = ''; gate = code === 200 ? null : { code, j }; state = code === 200 ? j : null; const f = fresh; fresh = false; paint(f && !!state);
+}
+const heard = () => { misses = 0; lostAt = 0; };
+function missed() { if (++misses >= 2 && !lostAt) { lostAt = Date.now(); if (hang) hang.abort(); } paint(); }
+
+// Asking goes its own way: a command that hangs must not hide that the PC is gone. While one is under way the answers only show that it is still there,
+// they may be from before the command and would turn things back for a moment
+let choosing = false;
+const targetButtons = [['speaker', $('useSpeaker')], ['pod', $('usePod')]];
+for (const [key, button] of targetButtons) {
+  button.setAttribute('aria-label', key === 'speaker' ? T.pc : 'HomePod');
+  button.onclick = async () => {
+    const pair = selection(state);
+    if (!pair || choosing || lostAt || state.calibration === 'running') return;
+    const next = { ...pair, [key]: !pair[key] };
+    choosing = true;
+    paint();
+    try { await send('targets ' + Number(next.speaker) + ' ' + Number(next.pod)); }
+    finally { choosing = false; paint(); }
+  };
+}
+let asking = false; const line = []; let hang = null, sent = 0;
+async function poll(anyway) {
+  if (document.hidden || asking || gate && gate.code !== 202 && !anyway) return; asking = true; const mine = line.length ? -1 : sent;
+  try { const a = await call(null, 2000); heard(); if (mine === sent && !line.length) take(a); else paint(); } catch (e) { missed(); } finally { asking = false; }
+}
+/// One command after the other, in the order they were pressed. If one does not get through, those behind it are dropped as well: they were meant for a PC that was there.
+/// quietly: a bar, it sends its value again by itself
+function send(cmd, quietly) { sent++; return new Promise(done => { line.push({ cmd, done, quietly }); if (line.length === 1) carry(); }); }
+async function carry() {
+  while (line.length) {
+    let a = null; hang = new AbortController(); try { a = await call(line[0].cmd, 15000, hang); } catch (e) { } hang = null;
+    if (!a) { const all = line.splice(0); missed(); if (all.some(x => !x.quietly)) toast(T.unsent); all.forEach(x => x.done(false)); return; }
+    heard(); line.shift().done(true); if (a[0] === 200 && a[1].error) toast(ours(a[1]) ? a[1].error : T.errors[a[1].errorCode] || T.errors.other); if (!line.length) take(a);
+  }
+}
+setInterval(() => { if (!document.hidden) paint(); }, 500); // some things change with time alone: ten seconds without the PC, say
+(async function loop() { for (;;) { try { await poll(); } catch (e) { console.error(e); } const quick = gate || state && (state.phase === 'connecting' || state.phase === 'on' && !disc.done || state.calibration === 'running'); await pause(misses && !lostAt ? 250 : quick ? 500 : 1000); } })();
+/// The button on the screens that fill the page. The words stay, the button works; at least a second, or it looks as if nothing had happened
+async function retry() { if (trying) return; trying = true; paint(); const least = pause(1000); while (asking) await pause(50); await poll(true); await least; trying = false; paint(); }
+for (const w of ['visibilitychange', 'online', 'pageshow']) addEventListener(w, () => { if (document.hidden) return; if (w !== 'online') fresh = true; if (lostAt) lostAt = Date.now(); if (gate && gate.code === 403 && gate.j.errorCode === 'expired') retry(); else poll(); });
+let toastTimer; function toast(text) { const e = $('toast'), next = open ? 0 : $($('home').classList.contains('blank') ? 'actions' : 'controls').getBoundingClientRect().top; e.textContent = text; e.style.setProperty('--above', next ? `${innerHeight - next + 8}px` : '0px'); if (e.hidden) { e.hidden = false; enter(e); } clearTimeout(toastTimer); toastTimer = setTimeout(() => e.animate({ opacity: [1, 0] }, { duration: LEAVE, easing: ease('exit') }).finished.then(() => { e.hidden = true; }), OSC.wait.toast); }
+
+// ---- what to show ----
+const hostName = () => state && state.host && state.host.name || $('host').textContent || '';
+/// What a state does not say by itself, in ms: for how long it has not been playing although it should, not been in step, been silent. last: the distance measured last. locked, done: the disc is closing or closed, it is closed
+const told = { bad: 0, loose: 0, hush: 0, last: null, locked: false, done: false }, since = {};
+function see(s) {
+  const now = Date.now(), far = typeof s.err === 'number' ? Math.abs(s.err) : null, go = (k, on) => { if (!on) since[k] = 0; else if (!since[k]) since[k] = now; told[k] = since[k] ? now - since[k] : 0; }; told.locked = disc.state === 'lock'; told.done = disc.done;
+  if (far !== null) told.last = far; else if (s.phase === 'off') told.last = null; go('bad', !!s.trouble); go('loose', s.phase !== 'off' && !s.trouble && !(far !== null && far < OSC.slip.lockedMs)); go('hush', s.phase === 'on' && s.level < 0.0005);
+}
+/// What the PC's state looks like. It only does sums, the same ones as Face.cs, and test_page.py holds the two against each other. first and second are the buttons when one thing fills the screen
+function selection(s) {
+  const pair = s && s.targets;
+  return pair && typeof pair.speaker === 'boolean' && typeof pair.pod === 'boolean' ? pair : null;
+}
+function face(s, t) {
+  const pair = selection(s);
+  const pods = s.pods || [], pod = pods.find(p => p.on), spare = !pod && pods[0] || null, m = s.media || {}, why = s.trouble || '', who = pod ? pod.name : s.pod || '', from = s.source ? [T.from(s.source)] : [], slow = t.loose > OSC.wait.slow ? T.slow : T.soon, trying = !!why && s.phase === 'connecting', lost = why.startsWith('homepod');
+  const f = { main: true, disc: 'off', title: T.off, note: [T.offNote], go: 'start', first: '', second: '', quiet: false, pickPod: false, spare, podName: pod ? pod.name : spare ? spare.name : T.noPods, song: m.title || (m.playing ? T.playing : T.noSong), artist: m.artist || '', playing: !!m.playing }; let sync = false;
+  if (why && (s.phase === 'off' || t.bad > OSC.wait.lost || why === 'signed_out')) { // ten seconds of trying have not helped, or it has given up, or waiting is no use: one thing fills the screen
+    const [title, ...note] = trouble(why, who, s.source, s.ended, trying, s.played, ours(s) ? s.message : '', !pair || pair.speaker), speaker = why.startsWith('speaker'), other = speaker ? (s.outputs || []).length > 0 : lost && !!spare; Object.assign(f, { main: false, disc: 'fault', title, note, pickPod: !speaker });
+    // a source stays when it tries again. Without any speaker there is nothing to go on with, so it can only stop. If the sound of a phone stopped with it, starting here would play the PC's own: there is only OK
+    if (s.ended) [f.first, f.second] = other ? ['pick', 'ok'] : ['ok', '']; else [f.first, f.second] = [other ? 'pick' : 'again', s.source || speaker && !other ? 'stop' : speaker ? 'again' : 'only'];
+  } else if (trying) Object.assign(f, { go: 'stop' }, s.played ? { disc: 'drift', title: T.back, note: lost ? [T.noAnswer(who ? quote(who) : T.other)] : from } : why === 'homepod_missing' ? { disc: 'seek', title: T.seek(who), note: [T.seekNote] } : { disc: 'drift', title: why === 'homepod_lost' ? T.noAnswer(who ? quote(who) : T.other) : T.trying, note: [T.slow] });
+  else if (s.phase === 'connecting') Object.assign(f, { go: 'stop', disc: 'drift', title: T.drift, note: [...from, slow] });
+  else if (s.phase === 'on') { // in step when it was measured and is less than half a millisecond. After that a blink doesn't count, only three seconds in a row
+    const e = typeof s.err === 'number' ? Math.abs(s.err) : null, ok = e !== null && e < OSC.slip.lockedMs || t.locked && t.loose < OSC.slip.looseFor, gap = e === null ? t.last : e; sync = ok && t.done;
+    Object.assign(f, { go: 'stop', disc: ok ? 'lock' : 'drift', quiet: !!s.mute, title: !sync ? T.drift : s.mute ? T.hushed : T.on, note: [...from, !sync ? slow : s.mute ? T.hushedNote : t.hush > OSC.wait.lost / 2 ? T.silent : gap === null ? '' : T.apart(gap.toFixed(1))] });
+  }
+  f.sync = sync; f.pc = s.speakerVolume < 0 ? 'off' : s.mute ? 'mute' : ''; f.pod = !pod ? 'out' : trying ? 'off' : s.mute && s.phase !== 'off' ? 'mute' : s.phase !== 'off' && !sync ? 'wait' : ''; f.podNote = f.pod === 'wait' ? T.drift + '…' : '';
+  if (pair && (!pair.speaker || !pair.pod)) {
+    const extra = s.activeReceivers > 0 || Array.isArray(s.receivers) && s.receivers.some(x => x.on);
+    const chosen = extra ? T.otherOutputs : pair.speaker ? T.speakerOnly : pair.pod ? T.podOnly : T.none;
+    const none = !pair.speaker && !pair.pod && !extra;
+    if (!why) {
+      const on = s.phase === 'on', connecting = s.phase === 'connecting';
+      Object.assign(f, { sync: false, disc: connecting ? 'drift' : 'off', quiet: on && (none || !!s.mute),
+        title: connecting ? T.connecting : !on ? T.off : s.mute && !none ? T.hushed : chosen,
+        note: none ? [T.chooseNote] : !on || s.mute ? [chosen] : from });
+      if (pair.pod && on && pod) { f.pod = s.mute ? 'mute' : ''; f.podNote = ''; }
+    } else if (!pair.speaker && f.second === 'only') f.second = 'stop';
+    if (!pair.speaker) f.pc = 'off';
+    if (!pair.pod) { f.pod = 'off'; f.podNote = T.offOutput; }
+  }
+  return f;
+}
+/// The same, plus what only a remote has to say: the way to the PC, and its permission
+function look() {
+  const now = Date.now(), name = hostName() ? quote(hostName()) : T.pcName, again = { first: 'retry', busy: trying }, bad = trying ? 'drift' : 'fault';
+  if (gate && gate.code === 202) { const [title, ...note] = gate.j.code ? [T.knock, ...T.knockNote] : T.wait[gate.j.reason] || T.wait.other; return { disc: 'knock', title, note, code: gate.j.code }; }
+  if (gate) { const [title, ...note] = T.no[gate.j.errorCode] || T.no.other; return { ...again, disc: bad, title, note }; }
+  if (!state || lostAt && now - lostAt > OSC.wait.lost) return lostAt || misses ? { ...again, disc: bad, title: T.lost(name), note: T.lostNote } : { disc: 'seek', title: T.seekPc(name), note: T.seekPcNote };
+  const f = face(state, told); return !lostAt ? f : Object.assign(f, { main: true, dead: true, disc: 'drift', title: T.back, note: [T.noAnswer(name)], go: f.go === 'start' ? 'start' : 'stop', pc: 'off', pod: f.pod === 'out' ? 'out' : 'off', podNote: '' });
+}
+let aside = '', asideTill = 0; const whisper = text => { aside = text; asideTill = Date.now() + OSC.wait.hint; setTimeout(paint, OSC.wait.hint + 20); paint(); }; // a line under the disc for a moment
+let seen = {}, dir = 1; // what is on the screen now; which way the next song comes from
+/// at: the first look, see fresh
+function paint(at) {
+  const home = $('home'), s = state; if (s) see(s); let v = look(); const blank = !v.main, bad = v.disc === 'fault' ? [1] : []; if (home.hidden && $('page').hidden) home.hidden = false;
+  if (at) { disc.place(v.disc, ...bad); see(s); v = look(); } else disc.set(v.disc, ...bad); disc.mute(0, !!v.quiet); disc.mute(1, !!v.quiet); seen = v; // its level stays at 0: one answer a second is too few to move with the music
+  if (blank !== home.classList.contains('blank')) {
+    const a = $('stage').getBoundingClientRect(); home.classList.toggle('blank', blank); mount(); const b = $('stage').getBoundingClientRect(); if (a.width && b.width && !calm.matches) $('stage').animate({ transform: [`translate(${a.x + a.width / 2 - b.x - b.width / 2}px, ${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width})`, 'none'] }, { duration: D.page, easing: ease('both') }); enter(blank ? $('actions') : $('controls'));
+  }
+  if (open && blank && open !== (v.first !== 'pick' ? '' : v.pickPod ? 'pod' : 'pc')) goBack(); // what the page is about has gone
+  const note = $('note'); note.className = blank ? 'say' : 'osc-note'; swap($('title'), v.title); swap(note, !blank && Date.now() < asideTill ? [aside] : v.note); $('code').hidden = !v.code; if ($('code').textContent !== (v.code || '')) $('code').textContent = v.code || '';
+  for (const k of ['first', 'second']) { $(k).hidden = !v[k]; if (v[k]) label($(k), T[v[k]], k === 'first' && v.busy); }
+  const pair = selection(s);
+  $('targets').hidden = !pair || !!lostAt;
+  if (pair) {
+    $('targets').setAttribute('aria-label', T.choose);
+    for (const [key, button] of targetButtons) {
+      button.setAttribute('aria-checked', String(pair[key]));
+      button.disabled = !!lostAt || choosing || s.calibration === 'running';
+    }
+  }
+  if (s) {
+    if ($('host').textContent !== hostName()) $('host').textContent = document.title = hostName();
+    bars.pc.put(s.speakerVolume, v.pc, T.pc, pair && !pair.speaker ? T.offOutput : ''); bars.pod.put(s.podVolume, v.pod, v.podName, v.podNote); $('bars').toggleAttribute('data-linked', !!s.linked && (!pair || pair.speaker && pair.pod)); clasp.setAttribute('aria-pressed', !!s.linked); clasp.disabled = v.pc === 'off' || v.pod === 'off';
+    const d = dir * OSC.feel.songShift; if ($('name').dataset.now !== JSON.stringify(v.song)) dir = 1; swap($('name'), v.song, -d, 0); swap($('artist'), v.artist, -d, 0);
+    const [a, b] = $('play').children; a.classList.toggle('now', !v.playing); b.classList.toggle('now', v.playing); $('play').setAttribute('aria-label', v.playing ? T.pause : T.play);
+    for (const k of ['prev', 'play', 'next', 'go']) $(k).disabled = !!v.dead; if (choosing && v.go === 'start') $('go').disabled = true; if (!blank) label($('go'), v.go === 'start' && pair && (!pair.speaker || !pair.pod) ? T.begin : T[v.go], false, v.go === 'stop' ? 'stop' : ''); if (!$('page').hidden) paintPage(s, !!v.dead);
+  }
+}
+/// the words on a button, or the small disc while it works
+function label(el, text, busy, icon) {
+  const now = busy ? T.busy : text; if (el.dataset.says === now && (!busy || wee.parentNode === el)) return; const was = el.dataset.says; el.dataset.says = now; el.setAttribute('aria-busy', !!busy);
+  if (busy) { el.replaceChildren(wee, busyWord); small.set('drift'); small.wake(); } else { el.innerHTML = icon ? oscIcon(icon) : ''; el.append(text); if (was === T.busy) small.set('off'); }
+}
+
+// ---- pressing things ----
+$('prev').onclick = () => { dir = -1; disc.nudge(-1); disc.wake(); send('prev'); }; $('next').onclick = () => { dir = 1; disc.nudge(1); disc.wake(); send('next'); };
+$('play').onclick = () => { if (!state || !state.media) { send('toggle'); return; } const p = state.media.playing; state.media.playing = !p; paint(); send(p ? 'pause' : 'play'); };
+clasp.onclick = () => { if (!state) return; const l = state.linked = !state.linked; whisper(l ? T.linked : T.unlinked); send('link ' + (l ? 1 : 0)); };
+$('mute').onclick = () => { if (!state) return; const m = !state.mute; state.mute = m; paint(); send('mute ' + (m ? 1 : 0)); };
+/// Pressed: show at once what comes next. What the PC still says from before is not listened to, see poll
+let began = 0; function pretend(phase) { if (!state) return; Object.assign(state, { phase, message: '', err: null }); delete state.trouble; delete state.ended; if (phase === 'off') state.source = ''; else began = Date.now(); paint(); }
+const off = () => { pretend('off'); send('off'); }, ACT = {
+  start: () => { pretend('connecting'); send('on'); }, again: () => { pretend('connecting'); send('again'); }, only: off, ok: off, retry,
+  stop: () => { if (Date.now() - began > 600) off(); }, // "Play together" turns into "Stop" under the finger: a quick second tap is not meant for it
+  pick: () => openPage(seen.pickPod ? 'pod' : 'pc')
+};
+for (const k of ['go', 'first', 'second']) $(k).onclick = () => { if (seen[k] && $(k).getAttribute('aria-busy') !== 'true') ACT[seen[k]](); };
+fine.addEventListener('change', () => { setScale(); mount(); paint(); }); short.addEventListener('change', () => { mount(); disc.wake(); });
+
+// ---- pages: more about a speaker, settings ----
+let open = '', leaving = false; const title = w => w === 'pc' ? T.pc : w === 'settings' ? T.settings : (state && (state.pods || []).find(p => p.on) || { name: state && state.pod || T.other }).name;
+function openPage(which) { if (open) return; history.pushState({ page: which }, ''); flip(which); }
+/// once: a second step back would leave the site
+function goBack() { if (leaving || !open) return; leaving = true; history.back(); }
+$('open').onclick = () => openPage('settings'); $('back').onclick = goBack; addEventListener('popstate', () => flip(''));
+if (history.state && history.state.page) history.replaceState(null, '');
+function flip(which) {
+  leaving = false; if (which === open) return; const go = !!which, from = open; open = which; $('home').hidden = go; $('page').hidden = !go; scrollTo(0, 0);
+  if (go) { document.querySelectorAll('[data-page]').forEach(e => { e.hidden = e.dataset.page !== which; }); $('pageName').textContent = title(which); if (which === 'pod' && state && !(state.pods || []).length) look4pods(); } paint();
+  $(go ? 'page' : 'home').animate({ opacity: [0, 1], transform: [calm.matches ? 'none' : `translateX(${(go ? 1 : -1) * OSC.feel.songShift}px)`, 'none'] }, { duration: D.move, easing: ease('enter') });
+  (go ? $('back') : from === 'settings' ? $('open') : bars[from].el.querySelector('.grip')).focus({ preventScroll: true }); Object.values(bars).forEach(b => edgeBehind(b.el));
+}
+function rows(box, items, cmd, none) {
+  const el = $(box), sign = JSON.stringify(items.map(i => [i.id, i.name])); if (el.dataset.sign !== sign) {
+    el.dataset.sign = sign; el.replaceChildren(...items.map(i => { const b = document.createElement('button'); b.className = 'osc-row'; b.setAttribute('role', 'radio'); b.dataset.id = i.id; b.innerHTML = `<span class="who"></span>${oscIcon('check')}`; b.firstChild.textContent = i.name; b.onclick = () => { for (const o of el.children) o.setAttribute('aria-checked', o === b); el.dataset.hold = Date.now() + 4000; send(cmd + ' ' + i.id).then(() => { el.dataset.hold = 0; }); }; return b; }));
+    if (!items.length) { const p = document.createElement('div'); p.className = 'osc-row osc-note'; p.textContent = none; el.append(p); }
+  }
+  if (!(el.dataset.hold > Date.now())) for (const b of el.querySelectorAll('button')) b.setAttribute('aria-checked', items.some(i => i.on && i.id === b.dataset.id));
+}
+function choice(box, labels, pick) {
+  const el = $(box); let held = 0; const mark = k => [...el.children].forEach((b, i) => b.setAttribute('aria-pressed', i === k)); el.setAttribute('role', 'group');
+  el.append(...labels.map((t, k) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { held = Date.now() + 2500; mark(k); pick(k); }; return b; })); return k => { if (Date.now() > held) mark(k); };
+}
+const LAT = [11025, 22050, 66150], showRear = choice('rear', T.roles, k => send('rear ' + k)), showLatency = choice('latency', T.delays, k => send('latency ' + LAT[k]));
+{
+  const select = $('tongue');
+  for (const [index, code] of languageCodes.entries()) {
+    const option = document.createElement('option');
+    option.value = code;
+    option.textContent = T.languages[index];
+    option.selected = option.disabled = code === tongue;
+    select.append(option);
+  }
+  select.value = tongue;
+  select.onchange = () => {
+    if (select.value === tongue || !languageCodes.includes(select.value)) return;
+    try { localStorage.setItem('lang', select.value); } catch (e) { select.value = tongue; return; }
+    location.reload();
+  };
+}
+let scanUntil = 0; function look4pods() { scanUntil = Date.now() + 3000; $('scan').disabled = true; $('scan').textContent = T.searching; send('scan'); }
+$('scan').onclick = look4pods; $('calibrate').onclick = () => send('calibrate'); $('auto').onclick = () => state && send('offset ' + state.offsetAuto);
+function paintPage(s, dead) {
+  const head = dead ? T.back : title(open); if (open && $('pageName').textContent !== head) $('pageName').textContent = head; document.querySelectorAll('.group').forEach(g => { g.inert = dead; });
+  rows('outputs', s.outputs || [], 'output', trouble('speaker_missing')[0]); rows('pods', s.pods || [], 'pod', T.noPods); showRear(s.rear ? 1 : 0); $('roleNote').textContent = T.roleNotes[s.rear ? 1 : 0]; showLatency(LAT.indexOf(s.latency)); $('mute').setAttribute('aria-checked', !!s.mute);
+  const auto = s.offsetAuto; bars.offset.range(auto - 250, auto + 250); bars.offset.put(Math.max(auto - 250, Math.min(auto + 250, s.offset)), ''); $('auto').disabled = Math.round(s.offset - auto) === 0;
+  if (Date.now() > scanUntil && $('scan').disabled) { $('scan').disabled = false; $('scan').textContent = T.search; }
+  const run = s.calibration === 'running', pair = selection(s), can = s.phase === 'on' && !s.mute && (!pair || pair.speaker && pair.pod), say = run ? T.calibrateNote : s.calibration && s.phase === 'on' ? ours(s) && s.message || (s.calibration === 'done' ? T.calDone : T.calFailed) : T.alignNote; $('calibrate').disabled = run || !can; if ($('calNote').dataset.now !== say) { $('calNote').dataset.now = say; $('calNote').replaceChildren(...rich(say)); }
+}
+mount(); runDisc(disc, () => draw(), bars.pc.draw, bars.pod.draw);
+{ const v = discView(wee, small, cssMs('--osc-disc-small') || 18); runDisc(small, v); }
+setTimeout(() => { if ($('home').hidden && $('page').hidden) { fresh = false; paint(); } }, D.page); // no answer yet: say that it is looking for the PC, and go on from there
+</script>
+</body>
+</html>

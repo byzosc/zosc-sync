@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "同响 ZoscSync";
+"NSAudioCaptureUsageDescription" = "同响要抓 Mac 正在放的声音，让它从 HomePod 和音箱一起放出来。声音只在你家的网络里传。";
+"NSLocalNetworkUsageDescription" = "同响要在家里的网络上找接着音箱的电脑和 HomePod，把声音传给它们。";
+"NSMicrophoneUsageDescription" = "只在你点「自己听、自己对齐」的时候用几秒，听音箱和 HomePod 响的那几声，好把它们对齐。";

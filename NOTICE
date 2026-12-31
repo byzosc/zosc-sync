@@ -1,0 +1,58 @@
+zosc sync
+Copyright 2026 zosc
+
+Licensed under the Apache License, Version 2.0.
+
+The AirPlay 2 sender in android/, its C# port in windows/sync/ and the Swift port in mac/ are modified versions of code from
+AirBridge (https://github.com/Tom-on64/AirBridge), Apache License 2.0.
+
+AirBridge's sender goes back to these projects:
+
+  airplay 2 sender (c++) (https://github.com/akustikrausch/airplay2-sender-cpp), Apache License 2.0
+  Copyright 2026 Andreas Wendorf (Akustikrausch)
+  This product includes software developed by Andreas Wendorf (Akustikrausch).
+
+  pyatv (https://github.com/postlund/pyatv), MIT License (below)
+  Copyright (c) 2020 Pierre Ståhl
+
+  pair_ap (https://github.com/ejurgensen/pair_ap), MIT License (below)
+  Copyright (c) 2022 Espen Jürgensen
+
+android/…/airplay/AlacFrame.kt follows the frame layout that Apple's reference decoder reads
+(https://github.com/macosforge/alac, Apache License 2.0). No code was copied.
+
+The Android app also contains:
+
+  Kotlin, kotlinx.coroutines and AndroidX, including Jetpack Compose, Apache License 2.0
+
+  Bouncy Castle (https://www.bouncycastle.org), MIT License (below)
+  Copyright (c) 2000-2023 The Legion of the Bouncy Castle Inc.
+
+The mobile app digits, Osc Numerals, are cut from Montserrat (https://github.com/JulietaUla/Montserrat),
+Copyright 2024 The Montserrat.Git Project Authors, SIL Open Font License 1.1, see design/font/OFL.txt
+
+Osc Sans is a modified subset of Source Sans 3.
+Copyright 2010-2020 Adobe, with Reserved Font Name 'Source', SIL Open Font License 1.1.
+See design/font/OFL.txt for the font licenses.
+
+The Gradle Wrapper is distributed under the Apache License, Version 2.0.
+
+Not affiliated with Apple Inc. AirPlay and HomePod are trademarks of Apple Inc.
+
+--------------------------------------------------------------------------------
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

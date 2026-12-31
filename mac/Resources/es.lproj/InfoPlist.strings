@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "ZoscSync";
+"NSAudioCaptureUsageDescription" = "ZoscSync captura el audio del Mac para reproducirlo en el HomePod y los altavoces a la vez. El audio no sale de tu red local.";
+"NSLocalNetworkUsageDescription" = "ZoscSync busca el ordenador con altavoces y el HomePod en tu red local para enviarles el audio.";
+"NSMicrophoneUsageDescription" = "Solo al pedir la sincronización, ZoscSync escucha unos tonos de los altavoces y del HomePod.";

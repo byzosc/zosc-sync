@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only what shows before the first frame. Everything else comes from design/, through ui/Look.kt. -->
+    <style name="Theme.OscSync" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/osc_ground</item>
+    </style>
+</resources>

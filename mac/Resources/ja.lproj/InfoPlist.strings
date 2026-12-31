@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "ZoscSync";
+"NSAudioCaptureUsageDescription" = "このMacの音声をHomePodとスピーカーで同時に再生します。音声はローカルネットワークの外には送信されません。";
+"NSLocalNetworkUsageDescription" = "ZoscSyncはローカルネットワークでスピーカーを接続したコンピュータとHomePodを探し、音声を送信します。";
+"NSMicrophoneUsageDescription" = "同期を調整するときに限り、ZoscSyncはスピーカーとHomePodのテスト音を聴き取ります。";

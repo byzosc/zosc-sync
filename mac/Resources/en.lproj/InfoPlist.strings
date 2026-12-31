@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "ZoscSync";
+"NSAudioCaptureUsageDescription" = "ZoscSync takes the sound this Mac is playing, so that it comes out of a HomePod and your speakers together. It never leaves your network.";
+"NSLocalNetworkUsageDescription" = "ZoscSync looks for the computer with the speakers and for your HomePod on your home network, and sends the sound to them.";
+"NSMicrophoneUsageDescription" = "ZoscSync listens for a few chirps from your speakers and the HomePod, only when you ask it to align them.";

@@ -1,0 +1,13 @@
+/* The keys in the code are the English texts; only what looks different on the screen is here */
+"OK" = "OK";
+"Getting in step…" = "Getting in sync…";
+"Video sync" = "Video sync";
+"Choose a video…" = "Choose a video…";
+"Delay the picture by about %lld ms for this movie." = "Delay the picture by about %lld ms for this movie.";
+"Choose a local movie. Press Play in the player when ready." = "Choose a local movie. Press Play in the player when ready.";
+"Choose a playable MOV, MP4 or M4V with audio." = "Choose a playable MOV, MP4 or M4V with audio.";
+"Could not open the movie player" = "Could not open the movie player";
+"Restore previous delay (%lld ms)" = "Restore previous delay (%lld ms)";
+"Some speakers are no longer available" = "Some speakers are no longer available";
+"Restore previous speakers" = "Restore previous speakers";
+"Computer ID changed. Search again in Devices." = "Computer ID changed. Search again in Devices.";

@@ -1,0 +1,32 @@
+# Volumes that move together. new <volume/top>… | set <which> <volume> | grab <which> | move <which> <to> | = what each shows now
+new 32/100 58/100
+move 0 40 = 40 66
+move 0 0 = 0 26
+move 0 32 = 32 58
+move 1 0 = 0 0
+move 1 10 = 0 10
+move 1 58 = 32 58
+move 1 100 = 74 100
+move 0 100 = 74 100
+# the computer's speakers stop at their limit, and so do the others
+new 32/40 58/100
+move 1 80 = 40 66
+move 0 90 = 40 66
+move 0 35 = 35 61
+# next time it may pass
+new 40/100 66/100
+move 1 80 = 54 80
+# the quiet one waits below nothing. Taken by its own finger it starts from nothing
+new 10/100 50/100
+move 1 20 = 0 20
+grab 0
+move 0 5 = 5 25
+# somebody else turned one of them
+set 1 60
+move 0 10 = 10 65
+new 20/100 40/100 90/100
+move 1 60 = 30 50 100
+move 2 0 = 0 0 0
+move 2 90 = 20 40 90
+new 7/100
+move 0 9.6 = 10

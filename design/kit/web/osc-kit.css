@@ -1,0 +1,94 @@
+/* The parts, once. Needs osc-tokens.css and osc-font.css. Every size, color and time comes from the tokens. Heights are the least there is: larger text makes a part taller. */
+.osc, .osc * { box-sizing: border-box; }
+.osc [data-scale] { font: var(--osc-body); }
+.osc { background: var(--osc-ground); color: var(--osc-ink); font: var(--osc-body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+.osc h1, .osc h2, .osc p { margin: 0; }
+.osc button { appearance: none; border: 0; background: none; color: inherit; font: inherit; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; }
+.osc :focus-visible { outline: var(--osc-stroke-focus) solid var(--osc-ink); outline-offset: 2px; }
+.osc-icon { width: var(--osc-icon); height: var(--osc-icon); display: block; flex: none; }
+.osc-title { font: var(--osc-title); text-wrap: balance; }
+.osc-name { font: var(--osc-name); }
+.osc-note { font: var(--osc-note); color: var(--osc-ink-soft); }
+.osc-note.bad { color: var(--osc-alert); }
+.osc-readout { font: var(--osc-readout); }
+.osc-note .osc-readout { font-size: 1em; }
+
+/* disc. It may slide out over its own edge: leave room, do not clip */
+.osc-disc { display: block; overflow: visible; flex: none; }
+
+/* speaker bar: the card is the volume slider. --value: 0 to 100, --lit: 0 to 1, how far it has taken on the color of sync (barView keeps it in step with the disc) */
+.osc-bar { --lit: 0; position: relative; display: flex; align-items: center; gap: 12px; min-height: var(--osc-bar); padding: 0 var(--osc-card-pad); border-radius: var(--osc-radius-bar); background: var(--osc-card); overflow: hidden; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; transition: opacity var(--osc-quick) linear; }
+.osc-bar > * { position: relative; }
+.osc-bar .fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--value) * 1%); min-width: var(--osc-edge); background: color-mix(in srgb, var(--osc-sync-fill) calc(var(--lit) * 100%), var(--osc-fill)); transition: background-color var(--osc-quick) linear, width var(--osc-quick) var(--osc-ease-enter), opacity var(--osc-quick) linear; }
+.osc-bar .fill::after { content: ""; position: absolute; inset: 0 0 0 auto; width: var(--osc-edge); background: color-mix(in srgb, var(--osc-sync) calc(var(--lit) * 100%), var(--osc-ink)); transition: background-color var(--osc-quick) linear, width var(--osc-quick) linear, opacity var(--osc-quick) linear; }
+.osc-bar.live .fill, .osc-bar.live .fill::after { transition: width var(--osc-quick) var(--osc-ease-enter), opacity var(--osc-quick) linear; }
+.osc-bar .limit { position: absolute; left: calc(var(--limit) * 1%); top: 0; bottom: 0; width: 1px; background: linear-gradient(var(--osc-ink-faint) var(--osc-tick), transparent 0 calc(100% - var(--osc-tick)), var(--osc-ink-faint) 0); transition: opacity var(--osc-quick) linear; }
+.osc-bar.near .limit { opacity: 0; }
+.osc-bar .who { flex: 1; min-width: 0; }
+.osc-bar .who > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osc .more { display: flex; align-items: center; gap: 4px; } .osc .more > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .osc .more .osc-icon { width: var(--osc-icon-small); height: var(--osc-icon-small); color: var(--osc-ink-faint); }
+.osc-bar .loud { display: flex; align-items: center; gap: 6px; transition: opacity var(--osc-quick) linear; } .osc-bar .loud .osc-icon { width: var(--osc-icon-volume); height: var(--osc-icon-volume); color: var(--osc-ink-soft); }
+.osc-bar output { font: var(--osc-readout); min-width: 1.4em; text-align: right; }
+.osc-bar[data-state=sync] { --lit: 1; }
+.osc-bar[data-state=bad] .fill { background: var(--osc-alert-fill); }
+.osc-bar[data-state=bad] .fill::after { background: var(--osc-alert); }
+.osc-bar[data-state=bad] .osc-note { color: var(--osc-alert); }
+.osc-bar[data-state=wait] :is(.fill, .limit, .loud) { opacity: 0; }
+.osc-bar[data-state=off] { opacity: var(--osc-alpha-disabled); }
+.osc-bar[data-state=off] .fill::after { opacity: 0; }
+.osc-bar[data-state=mute] .fill::after { background: var(--osc-ink-faint); } .osc-bar[data-state=mute] output { color: var(--osc-ink-soft); } .osc-bar[data-state=mute] .loud .osc-icon { color: var(--osc-ink); }
+.osc-bar.out { background: none; box-shadow: inset 0 0 0 var(--osc-stroke-rim) var(--osc-ink-faint); color: var(--osc-ink-soft); cursor: pointer; }
+/* the edge goes behind the name: open where the words are */
+.osc-bar.behind .fill::after { -webkit-mask: linear-gradient(#000 calc(50% - var(--words, 13px)), #0000 0 calc(50% + var(--words, 13px)), #000 0); mask: linear-gradient(#000 calc(50% - var(--words, 13px)), #0000 0 calc(50% + var(--words, 13px)), #000 0); }
+.osc-bar.held .fill { transition: background-color var(--osc-quick) linear, opacity var(--osc-quick) linear; } .osc-bar.held.live .fill { transition: opacity var(--osc-quick) linear; }
+.osc-bar.held .fill::after, .osc-bar.hint .fill::after { width: calc(var(--osc-edge) * 2); transition-duration: var(--osc-quick), var(--osc-press); transition-timing-function: linear, var(--osc-ease-enter); }
+/* A key sits on the seam between two bars, under their numbers. Linked, the bars move together: both reach into the seam until one line is left, and only the outer corners stay round.
+   The whole keeps its height and the words keep their places. A bar that has no volume of its own right now (muted, lost, still on its way, not taking part) stays apart */
+.osc-bars { display: flex; flex-direction: column; gap: var(--osc-bar-gap); }
+.osc-bars > .osc-bar { --up: 0px; --down: 0px; min-height: calc(var(--osc-bar) + var(--up) + var(--down)); margin: calc(var(--up) * -1) 0 calc(var(--down) * -1); padding-top: var(--up); padding-bottom: var(--down);
+  transition: opacity var(--osc-quick) linear; transition-property: opacity, min-height, margin, padding, border-radius; transition-duration: var(--osc-quick), var(--osc-move), var(--osc-move), var(--osc-move), var(--osc-move); transition-timing-function: linear, var(--osc-ease-both), var(--osc-ease-both), var(--osc-ease-both), var(--osc-ease-both); }
+.osc-bars[data-linked] > .osc-bar:not(.out, [data-state=wait], [data-state=bad], [data-state=mute]):has(+ .osc-seam + .osc-bar:not(.out, [data-state=wait], [data-state=bad], [data-state=mute])) { --down: calc((var(--osc-bar-gap) - 1px) / 2); border-bottom-left-radius: var(--osc-s4); border-bottom-right-radius: var(--osc-s4); }
+.osc-bars[data-linked] > .osc-bar:not(.out, [data-state=wait], [data-state=bad], [data-state=mute]) + .osc-seam + .osc-bar:not(.out, [data-state=wait], [data-state=bad], [data-state=mute]) { --up: calc((var(--osc-bar-gap) - 1px) / 2); border-top-left-radius: var(--osc-s4); border-top-right-radius: var(--osc-s4); }
+.osc-seam { height: 0; margin: calc(var(--osc-bar-gap) / -2) 0; position: relative; z-index: 1; }
+.osc .osc-clasp { position: absolute; right: calc(var(--osc-card-pad) - 6px); top: calc(var(--osc-clasp) / -2); width: var(--osc-clasp); height: var(--osc-clasp); border-radius: 50%; display: grid; place-items: center; background: var(--osc-well); color: var(--osc-ink); box-shadow: 0 0 0 var(--osc-stroke-icon) var(--osc-card); transition: background-color var(--osc-quick) linear, color var(--osc-quick) linear, opacity var(--osc-quick) linear, visibility var(--osc-quick) linear; }
+.osc .osc-clasp[aria-pressed=true] { background: var(--osc-ink); color: var(--osc-on-ink); } .osc .osc-clasp:disabled { cursor: default; opacity: var(--osc-alpha-disabled); }
+.osc-clasp::before { content: ""; position: absolute; inset: calc((var(--osc-clasp) - var(--osc-hit)) / 2); border-radius: 50%; } .osc-clasp::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: 0; transition: opacity var(--osc-quick) linear; }
+@media (hover: hover) { .osc-clasp:hover::after { opacity: var(--osc-alpha-hover); } } .osc-clasp:active::after { opacity: var(--osc-alpha-press); transition-duration: var(--osc-press); }
+/* closing, its two halves come together and the pin grows between them */
+.osc-clasp path { transition: transform var(--osc-move) var(--osc-ease-both); } .osc-clasp .pin { transform-origin: 12px 12px; transform: scaleY(0); } .osc-clasp[aria-pressed=true] .pin { transform: none; } .osc-clasp[aria-pressed=true] .up { transform: translateY(1.2px); } .osc-clasp[aria-pressed=true] .down { transform: translateY(-1.2px); }
+/* no key next to a bar that has no volume */
+.osc-bars > :is(.out, [data-state=wait], [data-state=bad]) + .osc-seam > .osc-clasp, .osc-seam:has(+ :is(.out, [data-state=wait], [data-state=bad])) > .osc-clasp { opacity: 0; visibility: hidden; }
+
+/* buttons */
+.osc .osc-button { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--osc-button); padding: 0 var(--osc-card-pad); border-radius: var(--osc-radius-bar); background: var(--osc-ink); color: var(--osc-on-ink); font: var(--osc-name); overflow: hidden; }
+.osc .osc-button.quiet { background: var(--osc-well); color: var(--osc-ink); }
+.osc .osc-button.plain { background: none; color: var(--osc-ink); }
+.osc .osc-button.small { width: auto; min-height: var(--osc-button-small); padding: 0 12px; font: var(--osc-note); font-weight: 600; }
+.osc-button::before, .osc-key::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--osc-quick) linear; }
+@media (hover: hover) { .osc-button:hover::before, .osc-key:hover::before { opacity: var(--osc-alpha-hover); } }
+.osc-button.over::before { opacity: var(--osc-alpha-hover); }
+.osc-button:active::before, .osc-key:active::before, .osc-button.held::before, .osc-key.held::before { opacity: var(--osc-alpha-press); transition-duration: var(--osc-press); }
+.osc-button, .osc-key { transition: opacity var(--osc-quick) linear; } .osc-button:disabled, .osc-key:disabled { opacity: var(--osc-alpha-disabled); cursor: default; }
+.osc .osc-key { position: relative; display: grid; place-items: center; width: var(--osc-hit); height: var(--osc-hit); border-radius: var(--osc-radius-bar); }
+
+/* rows that open or choose something */
+.osc-rows { border-radius: var(--osc-radius-bar); background: var(--osc-card); overflow: hidden; }
+.osc .osc-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--osc-row); padding: 8px var(--osc-card-pad); text-align: left; }
+.osc-row + .osc-row::after { content: ""; position: absolute; left: var(--osc-card-pad); right: 0; top: 0; height: 1px; background: var(--osc-line); }
+.osc-row .who { flex: 1; min-width: 0; }
+
+/* two or three to choose from */
+.osc-pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: var(--osc-radius-bar); background: var(--osc-well); font: var(--osc-note); }
+.osc .osc-pick button { height: calc(var(--osc-button) - 14px); border-radius: calc(var(--osc-radius-bar) - 3px); color: var(--osc-ink-soft); }
+.osc .osc-pick button[aria-pressed=true] { background: var(--osc-chosen); color: var(--osc-ink); }
+
+/* on or off. Off is a rim with a small knob, on is filled */
+.osc .osc-switch { --knob: calc(var(--osc-switch-height) - 6px); position: relative; width: var(--osc-switch-width); height: var(--osc-switch-height); border-radius: var(--osc-switch-height); background: transparent; box-shadow: inset 0 0 0 var(--osc-stroke-rim) var(--osc-ink-faint); flex: none; transition: background-color var(--osc-quick) linear, box-shadow var(--osc-quick) linear; }
+.osc .osc-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: var(--knob); height: var(--knob); border-radius: 50%; background: var(--osc-ink-soft); transform: scale(.8); transition: transform var(--osc-move) var(--osc-ease-both), background-color var(--osc-quick) linear; }
+.osc .osc-switch[aria-checked=true] { background: var(--osc-ink); box-shadow: inset 0 0 0 var(--osc-stroke-rim) var(--osc-ink); } .osc .osc-switch[aria-checked=true]::after { transform: translateX(calc(var(--osc-switch-width) - var(--osc-switch-height))); background: var(--osc-on-ink); }
+
+/* dialog */
+@keyframes osc-dialog { from { opacity: 0; transform: scale(var(--osc-feel-dialog-from)); } }
+.osc-dialog { width: 100%; border-radius: var(--osc-radius-card); background: var(--osc-card); box-shadow: var(--osc-float); padding: var(--osc-s24); animation: osc-dialog var(--osc-move) var(--osc-ease-enter); }
+@media (prefers-reduced-motion: reduce) { .osc-dialog { animation: none; } .osc .osc-switch::after, .osc-bar .fill, .osc-bars > .osc-bar, .osc-clasp path { transition-duration: 0s; } }
+.osc-code { font: var(--osc-code); letter-spacing: .12em; margin-right: -.12em; }
